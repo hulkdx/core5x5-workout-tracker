@@ -43,12 +43,6 @@ device/emulator or `:feature:workout:iosSimulatorArm64Test` on macOS. Shared Com
 journeys use `:ui-test:connectedAndroidTest` and `:ui-test:iosSimulatorArm64Test`;
 their test-host reopening checks do not simulate native process termination.
 
-## Performance tests
-
-Native History swipe-to-delete benchmarks for Android and iOS are documented in
-[performance-test/README.md](performance-test/README.md). Run on physical devices
-for representative results; these are separate from functional and screenshot tests.
-
 ## Screenshot tests
 
 To validate screenshots:

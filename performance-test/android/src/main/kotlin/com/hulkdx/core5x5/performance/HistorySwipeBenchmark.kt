@@ -42,6 +42,8 @@ class HistorySwipeBenchmark {
                     device.executeShellCommand("pm grant $PACKAGE android.permission.POST_NOTIFICATIONS")
                 }
                 startActivityAndWait()
+                // A fresh install can show the precise-timing explanation after notification access.
+                device.wait(Until.findObject(By.text("Not now")), 2_000)?.click()
                 val row = prepareHistory(device)
                 rowTag = checkNotNull(row.resourceName)
                 val delete = deleteSelector(rowTag)

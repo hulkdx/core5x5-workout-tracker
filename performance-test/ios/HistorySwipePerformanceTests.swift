@@ -15,40 +15,55 @@ final class HistorySwipePerformanceTests: XCTestCase {
         if allow.waitForExistence(timeout: 3) { allow.tap() }
     }
 
-    func testRevealDeleteAnimation() {
+    func testRevealDeleteGesture() {
+        revealDelete(rowID: prepareHistory().identifier, recordMetrics: false)
+    }
+
+    func testRevealDeleteAnimation() throws {
+        #if targetEnvironment(simulator)
+        try XCTSkipIf(true, "Hitch collection requires a physical iPhone. Run testRevealDeleteGesture for simulator wiring.")
+        #endif
+
         let row = prepareHistory()
         let rowID = row.identifier
-        let delete = tagged(rowID.replacingOccurrences(of: "history-workout:", with: "history-swipe-delete:"))
         let options = XCTMeasureOptions()
         options.iterationCount = 10
         options.invocationOptions = [.manuallyStart, .manuallyStop]
 
-        measure(metrics: [XCTHitchMetric(application: app)], options: options) {
-            let card = self.tagged(rowID)
-            if delete.exists && delete.isEnabled {
-                card.tap()
-                Thread.sleep(forTimeInterval: self.settleSeconds)
-            }
-            XCTAssertFalse(delete.exists && delete.isEnabled, "Delete must be closed before measurement")
-            let closedRight = card.frame.maxX
-            XCTAssertGreaterThan(card.frame.width / 2, 70)
-            let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let end = start.withOffset(CGVector(dx: -70, dy: 0))
-
-            self.startMeasuring()
-            // 70 pt is shorter than the 88 pt action width. Measure the reveal and settling.
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
-            Thread.sleep(forTimeInterval: self.settleSeconds)
-            self.stopMeasuring()
-
-            XCTAssertTrue(delete.waitForExistence(timeout: 5) && delete.isEnabled, self.app.debugDescription)
-            XCTAssertGreaterThanOrEqual(closedRight - card.frame.maxX, 80, "Card did not settle open")
+        measure(metrics: [RequiredHitchMetric(XCTHitchMetric(application: app))], options: options) {
+            self.revealDelete(rowID: rowID, recordMetrics: true)
         }
+    }
+
+    private func revealDelete(rowID: String, recordMetrics: Bool) {
+        let card = tagged(rowID)
+        let delete = tagged(rowID.replacingOccurrences(of: "history-workout:", with: "history-swipe-delete:"))
+        if delete.exists && delete.isEnabled {
+            card.tap()
+            Thread.sleep(forTimeInterval: settleSeconds)
+        }
+        XCTAssertFalse(delete.exists && delete.isEnabled, "Delete must be closed before measurement")
+        let closedRight = card.frame.maxX
+        XCTAssertGreaterThan(card.frame.width / 2, 70)
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = start.withOffset(CGVector(dx: -70, dy: 0))
+
+        if recordMetrics { startMeasuring() }
+        // 70 pt is shorter than the 88 pt action width. Measure the reveal and settling.
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: settleSeconds)
+        if recordMetrics { stopMeasuring() }
+
+        XCTAssertTrue(delete.waitForExistence(timeout: 5) && delete.isEnabled, app.debugDescription)
+        XCTAssertGreaterThanOrEqual(closedRight - card.frame.maxX, 80, "Card did not settle open")
     }
 
     private func prepareHistory() -> XCUIElement {
         tap("tab:HISTORY", label: "History")
-        let empty = app.staticTexts["No completed workouts yet. Finish a workout to see it here."]
+        // Compose exposes this message as a generic accessibility element.
+        let empty = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@", "No completed workouts yet. Finish a workout to see it here."
+        )).firstMatch
         if empty.waitForExistence(timeout: 3) {
             tap("tab:TODAY", label: "Today")
             let resume = tagged("resume-workout")
