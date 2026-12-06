@@ -1,8 +1,11 @@
 package com.hulkdx.core5x5.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,8 +17,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -121,9 +126,13 @@ private fun RefinedSetControl(
         with(LocalDensity.current) { labelStyle.lineHeight.toDp() },
     )
     val targetSize = maxOf(AppDimensions.TouchTargetMin, visibleSize)
+    // Keep the full touch target, but draw press feedback only on the visible circle.
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier.size(targetSize).testTag("set:${set.position}")
             .clickable(
+                interactionSource = interactionSource,
+                indication = null,
                 enabled = (!completed || allowCompletedTap) && !disabled,
                 role = Role.Button,
                 onClickLabel = when {
@@ -144,7 +153,9 @@ private fun RefinedSetControl(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.size(visibleSize),
+            modifier = Modifier.size(visibleSize)
+                .clip(CircleShape)
+                .indication(interactionSource, LocalIndication.current),
             shape = CircleShape,
             color = when {
                 completed -> Home.Action
