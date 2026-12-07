@@ -1,10 +1,18 @@
 package com.hulkdx.core5x5.feature.history.presentation
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,10 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +52,7 @@ import com.hulkdx.core5x5.core.ui.components.AppHistoryCard
 import com.hulkdx.core5x5.core.ui.theme.AppColors
 import com.hulkdx.core5x5.core.ui.theme.AppHistoryTokens as History
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collect
 
 /** Reveal state belongs to the list so dragging another row closes the previous one. */
 @Composable
@@ -56,14 +66,46 @@ fun HistorySessionRow(
     onDelete: () -> Unit,
 ) {
     val actionWidth = with(LocalDensity.current) { History.DeleteActionWidth.toPx() }
-    val animation = remember(workout.id) { Animatable(0f) }
-    var dragging by remember(workout.id) { mutableStateOf(false) }
-    var dragOffset by remember(workout.id) { mutableFloatStateOf(0f) }
-    LaunchedEffect(revealed, enabled, dragging, actionWidth) {
-        if (!dragging) animation.animateTo(if (revealed && enabled) -actionWidth else 0f)
+    val anchors = remember(actionWidth) { DraggableAnchors { false at 0f; true at -actionWidth } }
+    val swipe = remember(workout.id) { AnchoredDraggableState(initialValue = false, anchors = anchors) }
+    SideEffect { swipe.updateAnchors(anchors) }
+    val interactions = remember(workout.id) { MutableInteractionSource() }
+    val dragging by interactions.collectIsDraggedAsState()
+    var settling by remember(workout.id) { mutableStateOf(false) }
+    val currentOnDragStarted = rememberUpdatedState(onDragStarted)
+    val currentOnReveal = rememberUpdatedState(onReveal)
+    val currentEnabled = rememberUpdatedState(enabled)
+    LaunchedEffect(interactions) {
+        interactions.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) currentOnDragStarted.value()
+        }
     }
-    val dragState = rememberDraggableState { delta ->
-        dragOffset = (dragOffset + delta).coerceIn(-actionWidth, 0f)
+    LaunchedEffect(revealed, enabled, actionWidth) {
+        val target = revealed && enabled
+        // A gesture owns the offset until release. Matching requests must not restart its fling.
+        if (!dragging && swipe.targetValue != target) swipe.animateTo(target, spring())
+    }
+    val fling = remember(swipe, actionWidth) {
+        object : FlingBehavior {
+            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                val showDelete = currentEnabled.value && swipe.requireOffset() < -actionWidth / 2f
+                currentOnReveal.value(showDelete)
+                settling = true
+                try {
+                    // Keep the design's distance threshold, but carry the finger's velocity into settling.
+                    // anchoredDraggable owns mutual exclusion and clamps every scrollBy to the anchors.
+                    animate(
+                        initialValue = swipe.requireOffset(),
+                        targetValue = if (showDelete) -actionWidth else 0f,
+                        initialVelocity = initialVelocity,
+                        animationSpec = spring(),
+                    ) { value, _ -> scrollBy(value - swipe.requireOffset()) }
+                } finally {
+                    settling = false
+                }
+                return 0f
+            }
+        }
     }
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(History.CardRadius))) {
         Row(
@@ -85,23 +127,15 @@ fun HistorySessionRow(
             }
         }
         Box(
-            Modifier.absoluteOffset { IntOffset((if (dragging) dragOffset else animation.value).roundToInt(), 0) }
-                .draggable(
-                    state = dragState,
+            Modifier.absoluteOffset { IntOffset(swipe.requireOffset().roundToInt(), 0) }
+                .anchoredDraggable(
+                    state = swipe,
                     orientation = Orientation.Horizontal,
+                    reverseDirection = false,
                     enabled = enabled,
-                    onDragStarted = {
-                        animation.stop()
-                        dragOffset = animation.value
-                        dragging = true
-                        onDragStarted()
-                    },
-                    onDragStopped = {
-                        animation.snapTo(dragOffset)
-                        dragging = false
-                        // Swiping never deletes, regardless of travel or release velocity.
-                        onReveal(dragOffset < -actionWidth / 2f)
-                    },
+                    interactionSource = interactions,
+                    startDragImmediately = settling || swipe.isAnimationRunning,
+                    flingBehavior = fling,
                 ),
         ) {
             AppHistoryCard(
