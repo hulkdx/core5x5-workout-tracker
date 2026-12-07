@@ -16,6 +16,8 @@ dependencies {
     implementation(project(":core:rest-alerts"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
     implementation(libs.koin.android)
 
     debugImplementation(libs.compose.uiTooling)
@@ -58,6 +60,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".performance"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -66,4 +75,8 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+dependencies {
+    "benchmarkImplementation"(libs.androidx.profileinstaller)
 }
