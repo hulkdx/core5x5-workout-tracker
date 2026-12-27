@@ -36,6 +36,7 @@ fun SettingsRoute(onTabSelected: (TopLevelTab) -> Unit, modifier: Modifier = Mod
                     requestNotificationPermission()
                 }
             },
+            onCardioChange = viewModel::setCardioEnabled,
             onRestSoundChange = viewModel::setRestSoundEnabled,
             onOpenPreciseTimingSettings = {
                 scope.launch {

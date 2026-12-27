@@ -13,6 +13,7 @@ import com.hulkdx.core5x5.core.restalerts.domain.RestAlertPermissionStatus
 import com.hulkdx.core5x5.core.restalerts.domain.RestAlertPermissions
 import com.hulkdx.core5x5.core.restalerts.domain.RestAlertRequest
 import com.hulkdx.core5x5.core.restalerts.domain.RestNotificationPermission
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.feature.workout.domain.CompletedWorkout
 import com.hulkdx.core5x5.feature.workout.domain.ExerciseEdit
 import com.hulkdx.core5x5.feature.workout.domain.RestAlertCoordinator
@@ -224,6 +225,9 @@ private class ExpiryWorkouts(var saved: UnfinishedWorkout?, private val onRead: 
     override suspend fun switchWorkout(workoutId: Long, workout: Workout): UnfinishedWorkout? = error("Unexpected write")
     override suspend fun finalizeWorkout(workoutId: Long): Boolean = error("Unexpected write")
     override suspend fun setSetCompleted(exercisePosition: Int, setPosition: Int, isCompleted: Boolean): Boolean = error("Unexpected write")
+    override suspend fun getLastCardio(): CardioLog? = error("Unexpected read")
+    override suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean = error("Unexpected write")
+
     override suspend fun editExercise(workoutId: Long, exercisePosition: Int, edit: ExerciseEdit): UnfinishedWorkout? = error("Unexpected write")
     override suspend fun undoSetCompletion(workoutId: Long, exercisePosition: Int, setPosition: Int): UnfinishedWorkout? = error("Unexpected write")
     override suspend fun setCompletedReps(workoutId: Long, exercisePosition: Int, setPosition: Int, completedReps: Int): UnfinishedWorkout? = error("Unexpected write")

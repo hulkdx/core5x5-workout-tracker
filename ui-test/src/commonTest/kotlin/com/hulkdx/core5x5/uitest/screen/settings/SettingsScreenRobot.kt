@@ -90,7 +90,7 @@ class SettingsScreenVerify(private val app: AppUiTest) {
         if (sound) soundRow.assertIsOn() else soundRow.assertIsOff()
         if (enabled) enableRow.assertIsEnabled() else enableRow.assertIsNotEnabled()
         if (enabled && enable) soundRow.assertIsEnabled() else soundRow.assertIsNotEnabled()
-        app.ui.onAllNodes(isToggleable()).assertCountEquals(2)
+        app.ui.onAllNodes(isToggleable() and (hasText("Enable") or hasText("Sound"))).assertCountEquals(2)
     }
     fun noSaveStatusText() {
         app.ui.onNodeWithText("Saving…").assertDoesNotExist()

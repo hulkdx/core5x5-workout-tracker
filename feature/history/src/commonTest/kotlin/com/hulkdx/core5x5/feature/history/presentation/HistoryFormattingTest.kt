@@ -1,5 +1,6 @@
 package com.hulkdx.core5x5.feature.history.presentation
 
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.core.training.domain.CompletedExerciseType
 import com.hulkdx.core5x5.core.training.domain.CompletedWorkoutExercise
 import com.hulkdx.core5x5.core.training.domain.CompletedWorkoutRecord
@@ -88,6 +89,10 @@ class HistoryFormattingTest {
 
         assertEquals(0, partialB.completedSets)
         assertEquals("3 exercises  ·  11 sets", partialB.sessionSummary())
+        assertEquals(
+            "3 exercises  ·  11 sets\nCardio · 10 min · 5.5 km/h",
+            partialB.copy(cardio = CardioLog(10, 5.5)).sessionSummary(),
+        )
         assertEquals("1 exercise  ·  2 sets", edited.sessionSummary())
         assertEquals("1 exercise  ·  1 set", singleSet.sessionSummary())
     }

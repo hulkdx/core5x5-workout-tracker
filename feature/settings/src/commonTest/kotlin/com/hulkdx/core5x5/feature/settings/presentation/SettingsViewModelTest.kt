@@ -389,6 +389,8 @@ private class FakePreferencesRepository : TrainingPreferencesRepository {
     override suspend fun setAppearance(appearance: Appearance) = save { it.copy(appearance = appearance) }
     override suspend fun setRestSoundEnabled(enabled: Boolean) = save { it.copy(restSoundEnabled = enabled) }
 
+    override suspend fun setCardioEnabled(enabled: Boolean) = save { it.copy(cardioEnabled = enabled) }
+
     private suspend fun save(transform: (TrainingPreferences) -> TrainingPreferences) {
         saves++
         saveGate?.await()

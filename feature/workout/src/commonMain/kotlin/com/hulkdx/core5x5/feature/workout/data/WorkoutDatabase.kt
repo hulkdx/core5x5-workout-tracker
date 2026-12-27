@@ -1,5 +1,6 @@
 package com.hulkdx.core5x5.feature.workout.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -14,7 +15,8 @@ import kotlinx.coroutines.IO
         UnfinishedWorkoutExerciseEntity::class,
         UnfinishedWorkoutSetEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 @ConstructedBy(WorkoutDatabaseConstructor::class)

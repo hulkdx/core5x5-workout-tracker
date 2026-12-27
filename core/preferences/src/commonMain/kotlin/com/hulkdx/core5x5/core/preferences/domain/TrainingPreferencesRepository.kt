@@ -17,6 +17,8 @@ interface TrainingPreferencesRepository {
 
     suspend fun setRestSoundEnabled(enabled: Boolean)
 
+    suspend fun setCardioEnabled(enabled: Boolean)
+
     /** Settings saves the app-wide appearance without replacing other training preferences. */
     suspend fun setAppearance(appearance: Appearance)
 }

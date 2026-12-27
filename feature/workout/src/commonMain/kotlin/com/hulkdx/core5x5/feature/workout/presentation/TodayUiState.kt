@@ -21,6 +21,7 @@ data class TodayUiState(
     val requestedWorkout: UnfinishedWorkout? = null,
     val weightUnit: WeightUnit = WeightUnit.KG,
     val hasPreferencesError: Boolean = false,
+    val cardioEnabled: Boolean = false,
 ) {
     val canStart: Boolean
         get() = !isLoading && !isWorking && !isNavigating && nextWorkout != null && requestedWorkout == null && error != TodayError.REOPEN

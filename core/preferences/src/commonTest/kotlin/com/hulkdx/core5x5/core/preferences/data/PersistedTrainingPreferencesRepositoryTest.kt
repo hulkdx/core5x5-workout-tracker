@@ -20,6 +20,20 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class PersistedTrainingPreferencesRepositoryTest {
     @Test
+    fun cardioIsOptInAndSurvivesUnrelatedEditsAndRestarts() = runTest {
+        val storage = MemoryPreferencesStorage("LB:91:false:true:DARK")
+        val repository = PersistedTrainingPreferencesRepository(storage)
+        val original = TrainingPreferences(WeightUnit.LB, 91, false, true, Appearance.DARK)
+        assertEquals(original, repository.getPreferences())
+        repository.setCardioEnabled(true)
+        repository.setRestSoundEnabled(false)
+        val reopened = PersistedTrainingPreferencesRepository(storage)
+        assertEquals(original.copy(cardioEnabled = true, restSoundEnabled = false), reopened.getPreferences())
+        reopened.setCardioEnabled(false)
+        assertEquals(original.copy(restSoundEnabled = false), PersistedTrainingPreferencesRepository(storage).getPreferences())
+    }
+
+    @Test
     fun appearanceDefaultsIndependentlyAndReadsNeverRewriteExistingRecords() = runTest {
         for ((raw, expected) in listOf(
             "LB:91:false:true" to Appearance.SYSTEM,
@@ -169,7 +183,7 @@ class PersistedTrainingPreferencesRepositoryTest {
             observed,
         )
         assertEquals(TrainingPreferences(WeightUnit.LB, 91), PersistedTrainingPreferencesRepository(storage).preferences.first())
-        assertEquals("LB:91:true:true:SYSTEM", storage.value)
+        assertEquals("LB:91:true:true:SYSTEM:false", storage.value)
     }
 
     @Test

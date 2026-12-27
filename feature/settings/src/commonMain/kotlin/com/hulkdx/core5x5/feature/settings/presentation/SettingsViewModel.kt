@@ -77,6 +77,10 @@ class SettingsViewModel(
         save { repository.setRestNotificationsEnabled(enabled) }
     }
 
+    fun setCardioEnabled(enabled: Boolean) {
+        save { repository.setCardioEnabled(enabled) }
+    }
+
     fun setRestSoundEnabled(enabled: Boolean) {
         save { repository.setRestSoundEnabled(enabled) }
     }

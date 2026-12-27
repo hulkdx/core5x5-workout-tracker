@@ -41,10 +41,10 @@ import com.hulkdx.core5x5.core.ui.theme.AppColors
 import com.hulkdx.core5x5.core.ui.theme.AppCompleteTokens as Complete
 
 @Composable
-fun AppCompletionSuccessIcon() {
+fun AppCompletionSuccessIcon(modifier: Modifier = Modifier) {
     val actionColor = Complete.Action
     val onActionColor = AppColors.OnAction
-    Canvas(Modifier.size(Complete.SuccessSize).clearAndSetSemantics {}) {
+    Canvas(modifier.size(Complete.SuccessSize).clearAndSetSemantics {}) {
         drawCircle(actionColor)
         val check = Path().apply {
             moveTo(size.width * 0.24f, size.height * 0.50f)

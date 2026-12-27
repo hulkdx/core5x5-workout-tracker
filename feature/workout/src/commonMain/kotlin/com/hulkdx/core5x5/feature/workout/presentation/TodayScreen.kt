@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hulkdx.core5x5.core.preferences.domain.WeightUnit
 import com.hulkdx.core5x5.core.preferences.domain.formatWeight
+import com.hulkdx.core5x5.core.training.domain.summary
 import com.hulkdx.core5x5.core.ui.components.AppHomeExerciseRow
 import com.hulkdx.core5x5.core.ui.components.AppHomeStartButton
 import com.hulkdx.core5x5.core.ui.components.AppRestFinishButton
@@ -80,6 +81,7 @@ fun TodayScreen(
                     active != null -> WorkoutSummaryCard(
                         eyebrow = "WORKOUT IN PROGRESS",
                         workout = active.workout,
+                        cardioLabel = if (uiState.cardioEnabled) active.cardio?.summary() ?: "Time & speed" else null,
                         exercises = active.exercises.map { ExercisePrescription(it.exercise, it.sets, it.reps, it.weightKg) },
                         buttonLabel = "Resume Workout",
                         actionTag = "resume-workout",
@@ -92,6 +94,7 @@ fun TodayScreen(
                     next != null -> WorkoutSummaryCard(
                         eyebrow = "NEXT WORKOUT",
                         workout = next,
+                        cardioLabel = if (uiState.cardioEnabled) "Time & speed" else null,
                         exercises = uiState.nextWorkoutPrescription?.exercises ?: WorkoutPrescription(next).exercises,
                         actionTag = "start-workout",
                         buttonLabel = when {
@@ -125,6 +128,7 @@ fun TodayScreen(
 private fun WorkoutSummaryCard(
     eyebrow: String,
     workout: Workout,
+    cardioLabel: String?,
     exercises: List<ExercisePrescription>,
     buttonLabel: String,
     actionTag: String,
@@ -150,6 +154,10 @@ private fun WorkoutSummaryCard(
             WorkoutHeading(eyebrow, workout, onSwitch, buttonEnabled)
             Spacer(Modifier.height(Home.HeadingGap))
             Divider()
+            if (cardioLabel != null) {
+                AppHomeExerciseRow(name = "Cardio", prescription = cardioLabel)
+                Divider()
+            }
             exercises.forEachIndexed { index, exercise ->
                 AppHomeExerciseRow(
                     name = exercise.exercise.displayName(),

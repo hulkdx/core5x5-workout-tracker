@@ -79,6 +79,7 @@ fun SettingsScreen(
     onRestSoundChange: (Boolean) -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onSelectAppearance: (Appearance) -> Unit = {},
+    onCardioChange: (Boolean) -> Unit = {},
 ) {
     Column(
         modifier = modifier.testTag("settings").fillMaxSize().background(Settings.Background)
@@ -113,6 +114,13 @@ fun SettingsScreen(
                         value = preferences.appearance.displayName(),
                         enabled = uiState.canChangePreferences,
                         onClick = onOpenAppearance,
+                    )
+                    SettingsDivider()
+                    SettingsSwitchRow(
+                        label = "Cardio tracking",
+                        checked = preferences.cardioEnabled,
+                        enabled = uiState.canChangePreferences,
+                        onCheckedChange = onCardioChange,
                     )
                 }
             }

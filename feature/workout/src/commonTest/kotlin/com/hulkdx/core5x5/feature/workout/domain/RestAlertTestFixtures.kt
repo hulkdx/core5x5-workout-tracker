@@ -5,6 +5,7 @@ import com.hulkdx.core5x5.core.restalerts.domain.RestAlertPermissions
 import com.hulkdx.core5x5.core.restalerts.domain.RestAlertRequest
 import com.hulkdx.core5x5.core.restalerts.domain.RestAlertScheduler
 import com.hulkdx.core5x5.core.restalerts.domain.RestNotificationPermission
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +82,9 @@ class RestAlertTestWorkouts(var saved: UnfinishedWorkout? = restAlertWorkout()) 
     override suspend fun switchWorkout(workoutId: Long, workout: Workout): UnfinishedWorkout? = error("Unexpected write")
     override suspend fun finalizeWorkout(workoutId: Long): Boolean = error("Unexpected write")
     override suspend fun setSetCompleted(exercisePosition: Int, setPosition: Int, isCompleted: Boolean): Boolean = error("Unexpected write")
+    override suspend fun getLastCardio(): CardioLog? = error("Unexpected read")
+    override suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean = error("Unexpected write")
+
     override suspend fun editExercise(workoutId: Long, exercisePosition: Int, edit: ExerciseEdit): UnfinishedWorkout? = error("Unexpected write")
     override suspend fun undoSetCompletion(workoutId: Long, exercisePosition: Int, setPosition: Int): UnfinishedWorkout? = error("Unexpected write")
     override suspend fun setCompletedReps(workoutId: Long, exercisePosition: Int, setPosition: Int, completedReps: Int): UnfinishedWorkout? = error("Unexpected write")

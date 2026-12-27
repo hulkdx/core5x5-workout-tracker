@@ -52,7 +52,19 @@ fun ActiveWorkoutRoute(
         onRetryLoad = viewModel::loadWorkout,
         onRetryPreferences = viewModel::retryPreferences,
         onToggleSet = viewModel::toggleSet,
+        onCardio = viewModel::openCardio,
         onSwitchWorkout = viewModel::switchWorkout,
         onEditExercise = { viewModel.openExerciseEdit(it, weightUnit) },
     )
+
+    uiState.cardioEdit?.let { draft ->
+        CardioEditSheet(
+            draft = draft,
+            logged = uiState.unfinishedWorkout?.cardio != null,
+            onChange = viewModel::changeCardio,
+            onDismiss = viewModel::dismissCardio,
+            onSave = { viewModel.saveCardio() },
+            onRemove = { viewModel.saveCardio(clear = true) },
+        )
+    }
 }

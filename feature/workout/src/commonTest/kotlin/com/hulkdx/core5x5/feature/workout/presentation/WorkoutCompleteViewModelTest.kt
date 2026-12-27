@@ -2,6 +2,7 @@ package com.hulkdx.core5x5.feature.workout.presentation
 
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.feature.workout.di.workoutModule
 import com.hulkdx.core5x5.feature.workout.domain.CompletedWorkout
 import com.hulkdx.core5x5.feature.workout.domain.UnfinishedWorkout
@@ -271,6 +272,9 @@ class WorkoutCompleteViewModelTest {
         override suspend fun finalizeWorkout(workoutId: Long): Boolean = error("Summary must never save again")
         override suspend fun setSetCompleted(exercisePosition: Int, setPosition: Int, isCompleted: Boolean): Boolean =
             error("Summary cannot edit logged sets")
+
+        override suspend fun getLastCardio(): CardioLog? = error("Unexpected read")
+        override suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean = error("Unexpected write")
 
         override suspend fun editExercise(
             workoutId: Long, exercisePosition: Int,

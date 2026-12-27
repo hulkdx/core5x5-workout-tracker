@@ -44,6 +44,10 @@ class PersistedTrainingPreferencesRepository(
         update { it.copy(restSoundEnabled = enabled) }
     }
 
+    override suspend fun setCardioEnabled(enabled: Boolean) {
+        update { it.copy(cardioEnabled = enabled) }
+    }
+
     override suspend fun setAppearance(appearance: Appearance) {
         update { it.copy(appearance = appearance) }
     }
@@ -68,7 +72,7 @@ class PersistedTrainingPreferencesRepository(
     }
 
     private fun TrainingPreferences.encode(): String =
-        "${weightUnit.name}:$restDurationSeconds:$restNotificationsEnabled:$restSoundEnabled:${appearance.name}"
+        "${weightUnit.name}:$restDurationSeconds:$restNotificationsEnabled:$restSoundEnabled:${appearance.name}:$cardioEnabled"
 
     private fun decode(value: String?): TrainingPreferences {
         val stored = value?.split(':')
@@ -81,6 +85,7 @@ class PersistedTrainingPreferencesRepository(
             restDurationSeconds = duration,
             restNotificationsEnabled = stored?.getOrNull(2)?.toBooleanStrictOrNull() ?: true,
             restSoundEnabled = stored?.getOrNull(3)?.toBooleanStrictOrNull() ?: true,
+            cardioEnabled = stored?.getOrNull(5)?.toBooleanStrictOrNull() ?: false,
             appearance = Appearance.entries.firstOrNull { it.name == stored?.getOrNull(4) } ?: Appearance.SYSTEM,
         )
     }

@@ -3,6 +3,7 @@ package com.hulkdx.core5x5.feature.workout.presentation
 import androidx.lifecycle.ViewModelStore
 import com.hulkdx.core5x5.core.preferences.domain.TrainingPreferences
 import com.hulkdx.core5x5.core.preferences.domain.WeightUnit
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.feature.workout.domain.CompletedWorkout
 import com.hulkdx.core5x5.feature.workout.domain.Exercise
 import com.hulkdx.core5x5.feature.workout.domain.RestTimer
@@ -43,6 +44,75 @@ class ActiveWorkoutViewModelTest {
     fun tearDown() {
         store.clear()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun cardioIsOptionalAndPreviousValuesAreOnlySuggestions() = runTest(dispatcher) {
+        val original = session(Workout.A)
+        val repository = FakeWorkoutRepository(original)
+        repository.previousCardio = CardioLog(10, 5.5)
+        val preferences = FakeTrainingPreferencesRepository()
+        val viewModel = createViewModel(repository, preferences)
+        dispatcher.scheduler.runCurrent()
+        viewModel.openCardio()
+        dispatcher.scheduler.runCurrent()
+        assertNull(viewModel.uiState.value.cardioEdit)
+
+        preferences.setCardioEnabled(true)
+        dispatcher.scheduler.runCurrent()
+        viewModel.openCardio()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(repository.previousCardio, viewModel.uiState.value.cardioEdit?.toLog())
+        assertFalse(viewModel.uiState.value.canFinish)
+        viewModel.dismissCardio()
+        assertTrue(viewModel.uiState.value.canFinish)
+        assertEquals(original, repository.savedWorkout)
+    }
+
+    @Test
+    fun cardioRetriesWithoutLosingInputAndCanBeEditedOrRemoved() = runTest(dispatcher) {
+        val original = session(Workout.B).copy(restTimer = RestTimer(180_000L))
+        val repository = FakeWorkoutRepository(original)
+        val preferences = FakeTrainingPreferencesRepository(TrainingPreferences(cardioEnabled = true))
+        val viewModel = createViewModel(repository, preferences)
+        dispatcher.scheduler.runCurrent()
+        viewModel.openCardio()
+        dispatcher.scheduler.runCurrent()
+        for ((time, speed) in listOf("0" to "5", "1.5" to "5", "3" to "NaN", "5" to "-1", "5" to "0")) {
+            viewModel.changeCardio(time, speed)
+            viewModel.saveCardio()
+            dispatcher.scheduler.runCurrent()
+            assertEquals(original, repository.savedWorkout)
+            assertNull(viewModel.uiState.value.cardioEdit?.toLog())
+        }
+
+        viewModel.changeCardio("10", "5,5")
+        repository.editError = IllegalStateException("Write failed")
+        viewModel.saveCardio()
+        dispatcher.scheduler.runCurrent()
+        val failed = requireNotNull(viewModel.uiState.value.cardioEdit)
+        assertTrue(failed.hasSaveError)
+        assertEquals("5,5", failed.speed)
+        repository.editError = null
+        viewModel.saveCardio()
+        dispatcher.scheduler.runCurrent()
+        val saved = original.copy(cardio = CardioLog(10, 5.5))
+        assertEquals(saved, repository.savedWorkout)
+        assertEquals(saved, viewModel.uiState.value.unfinishedWorkout)
+        assertNull(viewModel.uiState.value.cardioEdit)
+
+        viewModel.openCardio()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(saved.cardio, viewModel.uiState.value.cardioEdit?.toLog())
+        viewModel.changeCardio("12", "6.5")
+        viewModel.saveCardio()
+        dispatcher.scheduler.runCurrent()
+        assertEquals(CardioLog(12, 6.5), repository.savedWorkout?.cardio)
+        viewModel.openCardio()
+        dispatcher.scheduler.runCurrent()
+        viewModel.saveCardio(clear = true)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(original, repository.savedWorkout)
     }
 
     @Test
@@ -1463,6 +1533,17 @@ class ActiveWorkoutViewModelTest {
             setPosition: Int,
             isCompleted: Boolean,
         ): Boolean = error("Active Workout only loads an existing session")
+
+        var previousCardio: CardioLog? = null
+        override suspend fun getLastCardio(): CardioLog? = previousCardio
+
+        override suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean {
+            editGate?.await()
+            editError?.let { throw it }
+            val session = savedWorkout?.takeIf { it.id == workoutId } ?: return false
+            savedWorkout = session.copy(cardio = cardio)
+            return true
+        }
 
         override suspend fun editExercise(
             workoutId: Long, exercisePosition: Int,
