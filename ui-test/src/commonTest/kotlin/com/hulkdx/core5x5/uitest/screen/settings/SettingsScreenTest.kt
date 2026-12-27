@@ -2,6 +2,15 @@
 
 package com.hulkdx.core5x5.uitest.screen.settings
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.hulkdx.core5x5.core.preferences.domain.Appearance
 import com.hulkdx.core5x5.core.preferences.domain.WeightUnit
@@ -18,6 +27,30 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SettingsScreenTest {
+    @Test
+    fun cardioIsOptInAndSurvivesReopeningTheWorkout() = runAppUiTest {
+        val settings = launchSettingsScreen(this) {}
+        val toggle = hasText("Cardio tracking") and isEnabled()
+        val state = SemanticsProperties.ToggleableState
+        awaitNode(toggle and SemanticsMatcher.expectValue(state, ToggleableState.Off)).performScrollTo().performClick()
+        awaitNode(toggle and SemanticsMatcher.expectValue(state, ToggleableState.On))
+        settings.returnToToday()
+        awaitNode(hasText("Time & speed"))
+        val workout = launchWorkoutScreen(this) {}
+        awaitNode(hasText("Log") and isEnabled()).performClick()
+        awaitNode(hasTestTag("cardio-minutes")).performTextInput("10")
+        awaitNode(hasTestTag("cardio-speed")).performTextInput("5.5")
+        awaitNode(hasTestTag("save-cardio") and isEnabled()).performScrollTo().performClick()
+        awaitAbsent("save-cardio")
+        val logged = hasText("10 min · 5.5 km/h")
+        awaitNode(logged)
+        workout.leaveWorkout()
+        awaitNode(logged)
+        workout.resumeWorkout()
+        awaitNode(hasTestTag("workout-cardio"))
+        awaitNode(logged)
+    }
+
     @Test
     fun appearanceChoicePersistsAndCancelKeepsTheSavedSelection() = runAppUiTest {
         val settings = launchSettingsScreen(this) {}

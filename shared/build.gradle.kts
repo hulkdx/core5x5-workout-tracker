@@ -75,6 +75,7 @@ kotlin {
             implementation(libs.androidx.core.ktx)
         }
         commonTest.dependencies {
+            implementation(project(":core:training"))
             implementation(libs.androidx.savedstate.compose)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlin.test)

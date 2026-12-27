@@ -3,6 +3,7 @@ package com.hulkdx.core5x5.feature.history.presentation
 import com.hulkdx.core5x5.core.training.domain.CompletedExerciseType
 import com.hulkdx.core5x5.core.training.domain.CompletedWorkoutExercise
 import com.hulkdx.core5x5.core.training.domain.CompletedWorkoutRecord
+import com.hulkdx.core5x5.core.training.domain.summary
 import kotlin.math.max
 
 fun CompletedExerciseType.displayName(): String = when (this) {
@@ -47,7 +48,8 @@ fun CompletedWorkoutRecord.sessionSummary(): String {
     val setCount = prescribedSets
     val exerciseLabel = if (exerciseCount == 1) "exercise" else "exercises"
     val setLabel = if (setCount == 1) "set" else "sets"
-    return "$exerciseCount $exerciseLabel  ·  $setCount $setLabel"
+    val strength = "$exerciseCount $exerciseLabel  ·  $setCount $setLabel"
+    return cardio?.let { "$strength\nCardio · ${it.summary()}" } ?: strength
 }
 
 fun CompletedWorkoutRecord.durationLabel(): String {

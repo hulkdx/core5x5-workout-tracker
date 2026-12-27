@@ -2,6 +2,9 @@ package com.hulkdx.core5x5.feature.workout.data
 
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.feature.workout.domain.RestTimer
 import com.hulkdx.core5x5.feature.workout.domain.RestTimerRules
 import com.hulkdx.core5x5.feature.workout.domain.RestTimerState
@@ -32,6 +35,97 @@ abstract class UnfinishedWorkoutPersistenceTest {
     abstract fun databasePath(name: String): String
     abstract fun openDatabase(name: String): WorkoutDatabase
     abstract fun deleteDatabase(name: String)
+
+    @Test
+    fun migrationFromVersionOnePreservesActiveAndFinishedSessions() = runTest {
+        val name = "cardio-upgrade.db"
+        deleteDatabase(name)
+        try {
+            // Frozen version-one tables from the exported schema, before either cardio column existed.
+            BundledSQLiteDriver().open(databasePath(name)).use { db ->
+                db.execSQL("""
+                    CREATE TABLE unfinished_workout (
+                        workout TEXT NOT NULL, startedAtEpochMillis INTEGER NOT NULL,
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, completedAtEpochMillis INTEGER,
+                        unfinishedSlot INTEGER, restDeadlineEpochMillis INTEGER
+                    )
+                """)
+                db.execSQL("CREATE UNIQUE INDEX index_unfinished_workout_unfinishedSlot ON unfinished_workout(unfinishedSlot)")
+                db.execSQL("""
+                    CREATE TABLE unfinished_workout_exercise (
+                        workoutId INTEGER NOT NULL, position INTEGER NOT NULL, exercise TEXT NOT NULL,
+                        sets INTEGER NOT NULL, reps INTEGER NOT NULL, weightKg REAL NOT NULL, customName TEXT,
+                        restDurationMillis INTEGER, PRIMARY KEY(workoutId, position),
+                        FOREIGN KEY(workoutId) REFERENCES unfinished_workout(id) ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("""
+                    CREATE TABLE unfinished_workout_set (
+                        workoutId INTEGER NOT NULL, exercisePosition INTEGER NOT NULL, position INTEGER NOT NULL,
+                        isCompleted INTEGER NOT NULL DEFAULT 0, completedReps INTEGER,
+                        PRIMARY KEY(workoutId, exercisePosition, position),
+                        FOREIGN KEY(workoutId, exercisePosition) REFERENCES unfinished_workout_exercise(workoutId, position)
+                            ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("INSERT INTO unfinished_workout VALUES ('A', 100, 1, 200, NULL, NULL), ('B', 300, 2, NULL, 1, 900)")
+                db.execSQL("INSERT INTO unfinished_workout_exercise VALUES (2, 0, 'SQUAT', 1, 5, 65.0, NULL, NULL)")
+                db.execSQL("INSERT INTO unfinished_workout_set VALUES (2, 0, 0, 1, 4)")
+                db.execSQL("PRAGMA user_version = 1")
+            }
+            val database = openDatabase(name)
+            try {
+                val repository = RoomWorkoutRepository(database.unfinishedWorkoutDao())
+                val active = requireNotNull(repository.getUnfinishedWorkout())
+                assertEquals(2L, active.id)
+                assertNull(active.cardio)
+                assertEquals(RestTimer(900L), active.restTimer)
+                assertEquals(4, active.exercises.single().setStates.single().completedReps)
+                val completed = repository.getCompletedWorkouts().single()
+                assertEquals(1L, completed.id)
+                assertNull(completed.cardio)
+                val cardio = CardioLog(12, 6.5)
+                assertTrue(repository.setCardio(active.id, cardio))
+                assertEquals(active.copy(cardio = cardio), repository.getUnfinishedWorkout())
+            } finally {
+                database.close()
+            }
+        } finally {
+            deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun cardioStaysWithTheSessionAndNeverChangesStrengthProgression() = runTest {
+        withDatabase("workout-cardio.db") { database ->
+            val repository = RoomWorkoutRepository(database.unfinishedWorkoutDao()) { 1_000L }
+            val first = repository.startWorkout(Workout.A)
+            val logged = CardioLog(10, 5.5)
+            assertTrue(repository.setCardio(first.id, logged))
+            assertNull(repository.getLastCardio())
+            val afterSet = requireNotNull(repository.completeSetAndStartRest(first.id, 0, 0, 60_000L))
+            assertEquals(logged, afterSet.cardio)
+            assertTrue(repository.setCardio(first.id, null))
+            assertEquals(afterSet.copy(cardio = null), repository.getUnfinishedWorkout())
+            assertTrue(repository.setCardio(first.id, logged))
+            assertEquals(logged, repository.switchWorkout(first.id, Workout.B)?.cardio)
+            assertTrue(repository.finalizeWorkout(first.id))
+            assertFalse(repository.setCardio(first.id, null))
+            assertEquals(logged, repository.getCompletedWorkout(first.id)?.cardio)
+            assertEquals(logged, repository.getCompletedWorkouts().single().cardio)
+            assertEquals(11, repository.getCompletedWorkouts().single().prescribedSets)
+            assertEquals(logged, repository.reopenWorkout(first.id, 1_000L)?.cardio)
+            assertTrue(repository.finalizeWorkout(first.id))
+            assertEquals(Workout.A, repository.getNextWorkout())
+            val next = repository.startWorkout(Workout.A)
+            assertNull(next.cardio)
+            assertFalse(repository.setCardio(first.id, logged))
+            assertTrue(repository.finalizeWorkout(next.id))
+            assertEquals(logged, repository.getLastCardio())
+            assertTrue(repository.deleteCompletedWorkout(first.id))
+            assertNull(repository.getLastCardio())
+        }
+    }
 
     @Test
     fun deletingCompletionsCascadesAndRecalculatesTrainingWithoutChangingActiveSnapshot() = runTest {

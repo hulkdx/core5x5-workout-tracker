@@ -2,6 +2,7 @@ package com.hulkdx.core5x5.feature.workout.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hulkdx.core5x5.core.common.runCatchingSuspend
 import com.hulkdx.core5x5.core.preferences.domain.TrainingPreferencesRepository
 import com.hulkdx.core5x5.core.preferences.domain.WeightUnit
 import com.hulkdx.core5x5.feature.workout.domain.RestTimerRules
@@ -43,7 +44,11 @@ class ActiveWorkoutViewModel(
         preferencesJob = viewModelScope.launch {
             try {
                 preferences.preferences.collect { preferences ->
-                    _uiState.value = uiState.value.copy(weightUnit = preferences.weightUnit, hasPreferencesError = false)
+                    _uiState.value = uiState.value.copy(
+                        weightUnit = preferences.weightUnit,
+                        cardioEnabled = preferences.cardioEnabled,
+                        hasPreferencesError = false,
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -70,6 +75,10 @@ class ActiveWorkoutViewModel(
                 _uiState.value = ActiveWorkoutUiState(
                     isLoading = false,
                     weightUnit = uiState.value.weightUnit,
+                    cardioEnabled = uiState.value.cardioEnabled,
+                    cardioEdit = previous.cardioEdit?.takeIf {
+                        identified != null && identified.id == previous.unfinishedWorkout?.id
+                    },
                     hasPreferencesError = uiState.value.hasPreferencesError,
                     unfinishedWorkout = identified,
                     selectedExercisePosition = if (identified != null && identified.id == previous.unfinishedWorkout?.id) {
@@ -213,6 +222,57 @@ class ActiveWorkoutViewModel(
             } finally {
                 operationInProgress = false
                 _uiState.value = uiState.value.copy(isCompletingSet = false)
+            }
+        }
+    }
+
+    fun openCardio() {
+        val state = uiState.value
+        val session = state.unfinishedWorkout ?: return
+        if (operationInProgress || !state.canCompleteSet || !state.cardioEnabled) return
+        operationInProgress = true
+        viewModelScope.launch {
+            try {
+                // A missing or unreadable suggestion must not prevent manual entry.
+                val initial = session.cardio ?: runCatchingSuspend { repository.getLastCardio() }.getOrNull()
+                val draft = CardioEditUiState(
+                    minutes = initial?.minutes?.toString().orEmpty(),
+                    speed = initial?.speedKmh?.toString().orEmpty(),
+                )
+                _uiState.value = uiState.value.copy(cardioEdit = draft)
+            } finally {
+                operationInProgress = false
+            }
+        }
+    }
+
+    fun changeCardio(minutes: String, speed: String) {
+        if (operationInProgress || uiState.value.cardioEdit == null) return
+        _uiState.value = uiState.value.copy(cardioEdit = CardioEditUiState(minutes, speed))
+    }
+
+    fun dismissCardio() {
+        if (!operationInProgress) _uiState.value = uiState.value.copy(cardioEdit = null)
+    }
+
+    fun saveCardio(clear: Boolean = false) {
+        val state = uiState.value
+        val session = state.unfinishedWorkout ?: return
+        val edit = state.cardioEdit ?: return
+        if (operationInProgress || state.hasLoadError || !state.cardioEnabled) return
+        val cardio = if (clear) null else edit.toLog() ?: return
+        operationInProgress = true
+        _uiState.value = state.copy(cardioEdit = edit.copy(isSaving = true, hasSaveError = false))
+        viewModelScope.launch {
+            try {
+                val saved = runCatchingSuspend { repository.setCardio(session.id, cardio) }.getOrDefault(false)
+                _uiState.value = if (saved) {
+                    uiState.value.copy(unfinishedWorkout = session.copy(cardio = cardio), cardioEdit = null)
+                } else {
+                    uiState.value.copy(cardioEdit = edit.copy(hasSaveError = true))
+                }
+            } finally {
+                operationInProgress = false
             }
         }
     }

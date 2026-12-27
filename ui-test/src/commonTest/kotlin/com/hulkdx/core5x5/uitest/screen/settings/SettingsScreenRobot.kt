@@ -90,7 +90,7 @@ class SettingsScreenVerify(private val app: AppUiTest) {
         if (sound) soundRow.assertIsOn() else soundRow.assertIsOff()
         if (enabled) enableRow.assertIsEnabled() else enableRow.assertIsNotEnabled()
         if (enabled && enable) soundRow.assertIsEnabled() else soundRow.assertIsNotEnabled()
-        app.ui.onAllNodes(isToggleable()).assertCountEquals(2)
+        app.ui.onAllNodes(isToggleable() and (hasText("Enable") or hasText("Sound"))).assertCountEquals(2)
     }
     fun noSaveStatusText() {
         app.ui.onNodeWithText("Saving…").assertDoesNotExist()
@@ -106,9 +106,11 @@ class SettingsScreenVerify(private val app: AppUiTest) {
     fun licenseShown() { app.awaitNode(hasTestTag("settings-back-about")).performScrollTo().assertIsDisplayed() }
     fun uriOpened(uri: String) = assertEquals(uri, app.openedUris.lastOrNull())
     fun privacyOpenErrorShown() {
-        app.awaitNode(hasText("Unable to open the privacy policy. Tap Privacy Policy to try again.")).performScrollTo().assertIsDisplayed()
+        val message = app.awaitNode(hasText("Couldn’t open Privacy Policy. Tap the row to retry.")).assertIsDisplayed()
+        val node = message.fetchSemanticsNode()
+        assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 1f, "Privacy error is clipped")
     }
     fun privacyOpenErrorCleared() {
-        app.ui.onNodeWithText("Unable to open the privacy policy. Tap Privacy Policy to try again.").assertDoesNotExist()
+        app.ui.onNodeWithText("Couldn’t open Privacy Policy. Tap the row to retry.").assertDoesNotExist()
     }
 }

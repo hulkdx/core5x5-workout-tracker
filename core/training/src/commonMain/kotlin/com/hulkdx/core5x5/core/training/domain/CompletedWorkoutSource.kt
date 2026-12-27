@@ -52,6 +52,7 @@ data class CompletedWorkoutRecord(
     val startedAtEpochMillis: Long,
     val completedAtEpochMillis: Long,
     val exercises: List<CompletedWorkoutExercise>,
+    val cardio: CardioLog? = null,
 ) {
     val durationMillis: Long
         get() = (completedAtEpochMillis - startedAtEpochMillis).coerceAtLeast(0L)

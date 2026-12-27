@@ -51,4 +51,9 @@ class FakeTrainingPreferencesRepository(
         value = value.copy(restSoundEnabled = enabled)
         values.value = value
     }
+
+    override suspend fun setCardioEnabled(enabled: Boolean) {
+        value = value.copy(cardioEnabled = enabled)
+        values.value = value
+    }
 }

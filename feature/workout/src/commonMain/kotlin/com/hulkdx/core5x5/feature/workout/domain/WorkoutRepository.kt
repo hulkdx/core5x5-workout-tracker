@@ -1,5 +1,6 @@
 package com.hulkdx.core5x5.feature.workout.domain
 
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import kotlinx.coroutines.flow.Flow
 
 interface WorkoutRepository {
@@ -56,6 +57,12 @@ interface WorkoutRepository {
         setPosition: Int,
         isCompleted: Boolean,
     ): Boolean
+
+    /** Optional editor suggestion, never a recorded result for the new workout. */
+    suspend fun getLastCardio(): CardioLog?
+
+    /** Save or clear cardio on the identified active workout only. */
+    suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean
 
     /** Saves session-local details atomically, preserving completed sets and the running deadline. */
     suspend fun editExercise(workoutId: Long, exercisePosition: Int, edit: ExerciseEdit): UnfinishedWorkout?

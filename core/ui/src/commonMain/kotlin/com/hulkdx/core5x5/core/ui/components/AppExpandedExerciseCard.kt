@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -30,7 +31,9 @@ fun AppExpandedExerciseCard(
     onEdit: (() -> Unit)? = null,
     editEnabled: Boolean = true,
     dimEditWhenDisabled: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit,
+    editLabel: String = "Edit",
+    showCheckmark: Boolean = false,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -49,17 +52,22 @@ fun AppExpandedExerciseCard(
             } + Home.TextGap
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f).heightIn(min = headerHeight), verticalArrangement = Arrangement.spacedBy(Home.TextGap)) {
-                    Text(text = name, modifier = Modifier.testTag("exercise-name"), style = exerciseStyle, color = Home.Primary)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Home.SwitchGap)) {
+                        Text(text = name, modifier = Modifier.testTag("exercise-name"), style = exerciseStyle, color = Home.Primary)
+                        if (showCheckmark) AppCompletionSuccessIcon(Modifier.size(Home.IconSize))
+                    }
                     Text(text = prescription, modifier = Modifier.testTag("exercise-prescription"), style = metadataStyle, color = Home.Secondary)
                 }
                 if (onEdit != null) TextButton(onClick = onEdit, enabled = editEnabled,
                     modifier = Modifier.testTag("edit-exercise").heightIn(min = com.hulkdx.core5x5.core.ui.theme.AppDimensions.TouchTargetMin)) {
-                    Text("Edit", style = Home.SwitchLabel,
+                    Text(editLabel, style = Home.SwitchLabel,
                         color = if (editEnabled || !dimEditWhenDisabled) Home.Action else Home.Secondary)
                 }
             }
-            Spacer(Modifier.height(Active.SetGap))
-            content()
+            if (content != null) {
+                Spacer(Modifier.height(Active.SetGap))
+                content()
+            }
         }
     }
 }

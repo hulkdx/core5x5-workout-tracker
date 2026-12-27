@@ -29,6 +29,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,10 +80,12 @@ fun SettingsScreen(
     onRestSoundChange: (Boolean) -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onSelectAppearance: (Appearance) -> Unit = {},
+    onCardioChange: (Boolean) -> Unit = {},
 ) {
+    val scrollState = rememberScrollState()
     Column(
         modifier = modifier.testTag("settings").fillMaxSize().background(Settings.Background)
-            .verticalScroll(rememberScrollState()).padding(
+            .verticalScroll(scrollState).padding(
                 horizontal = Settings.Inset,
                 vertical = Settings.TopGap,
             ),
@@ -113,6 +116,13 @@ fun SettingsScreen(
                         value = preferences.appearance.displayName(),
                         enabled = uiState.canChangePreferences,
                         onClick = onOpenAppearance,
+                    )
+                    SettingsDivider()
+                    SettingsSwitchRow(
+                        label = "Cardio tracking",
+                        checked = preferences.cardioEnabled,
+                        enabled = uiState.canChangePreferences,
+                        onCheckedChange = onCardioChange,
                     )
                 }
             }
@@ -151,7 +161,11 @@ fun SettingsScreen(
         }
         if (uiState.error == SettingsError.OPEN_PRIVACY_POLICY) {
             Spacer(Modifier.height(Settings.HeadingGap))
-            SettingsMessage("Unable to open the privacy policy. Tap Privacy Policy to try again.", error = true)
+            // The error adds height below the last row after the initial layout.
+            LaunchedEffect(scrollState.maxValue) {
+                scrollState.scrollTo(scrollState.maxValue)
+            }
+            SettingsMessage("Couldn’t open Privacy Policy. Tap the row to retry.", error = true)
         }
         Spacer(Modifier.height(Settings.BottomPadding))
     }

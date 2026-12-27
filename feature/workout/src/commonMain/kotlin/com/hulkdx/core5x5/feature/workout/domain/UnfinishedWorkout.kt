@@ -1,11 +1,14 @@
 package com.hulkdx.core5x5.feature.workout.domain
 
+import com.hulkdx.core5x5.core.training.domain.CardioLog
+
 data class UnfinishedWorkout(
     val workout: Workout,
     val startedAtEpochMillis: Long,
     val exercises: List<UnfinishedWorkoutExercise>,
     val id: Long,
     val restTimer: RestTimer? = null,
+    val cardio: CardioLog? = null,
 )
 
 /** Prescriptions copied when the session starts, in training order. */

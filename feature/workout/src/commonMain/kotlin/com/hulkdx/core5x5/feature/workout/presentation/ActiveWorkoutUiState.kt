@@ -22,6 +22,8 @@ data class ActiveWorkoutUiState(
     val requestedCompletedWorkoutId: Long? = null,
     val weightUnit: WeightUnit = WeightUnit.KG,
     val hasPreferencesError: Boolean = false,
+    val cardioEnabled: Boolean = false,
+    val cardioEdit: CardioEditUiState? = null,
 ) {
     val canSwitchWorkout: Boolean
         get() = canModifyWorkout
@@ -35,5 +37,5 @@ data class ActiveWorkoutUiState(
     // A failed switch may already have committed. Confirm its program before logging by position.
     private val canModifyWorkout: Boolean
         get() = !isLoading && !hasLoadError && !isSaving && !isNavigating && !isCompletingSet && !isSwitchingWorkout &&
-            unfinishedWorkout != null && requestedCompletedWorkoutId == null && exerciseEdit == null
+            unfinishedWorkout != null && requestedCompletedWorkoutId == null && exerciseEdit == null && cardioEdit == null
 }

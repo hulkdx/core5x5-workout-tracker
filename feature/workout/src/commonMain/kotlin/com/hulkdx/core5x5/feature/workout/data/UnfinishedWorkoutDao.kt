@@ -46,6 +46,19 @@ interface UnfinishedWorkoutDao {
     """)
     suspend fun deleteCompletedWorkout(workoutId: Long): Int
 
+    @Query("""
+        SELECT * FROM unfinished_workout
+        WHERE completedAtEpochMillis IS NOT NULL AND cardio_minutes IS NOT NULL
+        ORDER BY id DESC LIMIT 1
+    """)
+    suspend fun getLastWorkoutWithCardio(): UnfinishedWorkoutEntity?
+
+    @Query("""
+        UPDATE unfinished_workout SET cardio_minutes = :minutes, cardio_speedKmh = :speedKmh
+        WHERE id = :workoutId AND unfinishedSlot = 1 AND completedAtEpochMillis IS NULL
+    """)
+    suspend fun updateCardio(workoutId: Long, minutes: Int?, speedKmh: Double?): Int
+
     @Query("SELECT * FROM unfinished_workout WHERE id = :workoutId")
     suspend fun getWorkout(workoutId: Long): UnfinishedWorkoutEntity?
 

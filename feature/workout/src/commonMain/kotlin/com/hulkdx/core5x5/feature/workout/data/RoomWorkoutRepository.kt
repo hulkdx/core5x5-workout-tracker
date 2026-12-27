@@ -1,5 +1,6 @@
 package com.hulkdx.core5x5.feature.workout.data
 
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.feature.workout.domain.CompletedWorkout
 import com.hulkdx.core5x5.feature.workout.domain.Exercise
 import com.hulkdx.core5x5.feature.workout.domain.ExerciseEdit
@@ -52,6 +53,7 @@ class RoomWorkoutRepository(
             workout = session.workout,
             startedAtEpochMillis = session.startedAtEpochMillis,
             completedAtEpochMillis = completedAt,
+            cardio = session.cardio,
             exercises = exerciseSnapshots(),
         )
     }
@@ -100,6 +102,11 @@ class RoomWorkoutRepository(
         isCompleted: Boolean,
     ): Boolean = dao.setSetCompleted(exercisePosition, setPosition, isCompleted) == 1
 
+    override suspend fun getLastCardio(): CardioLog? = dao.getLastWorkoutWithCardio()?.cardio
+
+    override suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean =
+        dao.updateCardio(workoutId, cardio?.minutes, cardio?.speedKmh) == 1
+
     override suspend fun editExercise(workoutId: Long, exercisePosition: Int, edit: ExerciseEdit): UnfinishedWorkout? =
         dao.editExercise(workoutId, exercisePosition, edit)?.toDomain()
 
@@ -136,6 +143,7 @@ class RoomWorkoutRepository(
         startedAtEpochMillis = session.startedAtEpochMillis,
         exercises = exerciseSnapshots(),
         id = session.id,
+        cardio = session.cardio,
         restTimer = session.restDeadlineEpochMillis?.let(::RestTimer),
     )
 
@@ -161,6 +169,7 @@ class RoomWorkoutRepository(
             workout = session.workout.toCompletedWorkoutType(),
             startedAtEpochMillis = session.startedAtEpochMillis,
             completedAtEpochMillis = completedAt,
+            cardio = session.cardio,
             exercises = exercises.map { exercise ->
                 CompletedWorkoutExercise(
                     exercise = exercise.exercise.toCompletedExerciseType(),

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.hulkdx.core5x5.core.preferences.domain.TrainingPreferencesRepository
 import com.hulkdx.core5x5.core.preferences.domain.WeightUnit
+import com.hulkdx.core5x5.core.training.domain.CardioLog
 import com.hulkdx.core5x5.feature.workout.di.workoutModule
 import com.hulkdx.core5x5.feature.workout.domain.CompletedWorkout
 import com.hulkdx.core5x5.feature.workout.domain.Exercise
@@ -909,6 +910,9 @@ class TodayViewModelTest {
 
         override suspend fun finalizeWorkout(workoutId: Long): Boolean =
             error("Today does not finalize workouts")
+
+        override suspend fun getLastCardio(): CardioLog? = error("Unexpected read")
+        override suspend fun setCardio(workoutId: Long, cardio: CardioLog?): Boolean = error("Unexpected write")
 
         override suspend fun editExercise(
             workoutId: Long, exercisePosition: Int,

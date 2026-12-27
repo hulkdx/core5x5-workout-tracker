@@ -143,5 +143,9 @@ class WorkoutNavigationIntegrationTest {
         override suspend fun setRestSoundEnabled(enabled: Boolean) {
             preferences.value = preferences.value.copy(restSoundEnabled = enabled)
         }
+
+        override suspend fun setCardioEnabled(enabled: Boolean) {
+            preferences.value = preferences.value.copy(cardioEnabled = enabled)
+        }
     }
 }

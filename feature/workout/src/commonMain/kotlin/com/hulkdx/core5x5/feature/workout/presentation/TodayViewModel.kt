@@ -39,7 +39,11 @@ class TodayViewModel(
         preferencesJob = viewModelScope.launch {
             try {
                 preferences.preferences.collect { preferences ->
-                    _uiState.value = uiState.value.copy(weightUnit = preferences.weightUnit, hasPreferencesError = false)
+                    _uiState.value = uiState.value.copy(
+                        weightUnit = preferences.weightUnit,
+                        cardioEnabled = preferences.cardioEnabled,
+                        hasPreferencesError = false,
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

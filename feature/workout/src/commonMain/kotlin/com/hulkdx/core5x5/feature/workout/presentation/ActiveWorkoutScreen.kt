@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hulkdx.core5x5.core.preferences.domain.WeightUnit
 import com.hulkdx.core5x5.core.preferences.domain.formatWeight
+import com.hulkdx.core5x5.core.training.domain.summary
 import com.hulkdx.core5x5.core.ui.components.AppExpandedExerciseCard
 import com.hulkdx.core5x5.core.ui.components.AppHomeStartButton
 import com.hulkdx.core5x5.core.ui.components.AppSetControl
@@ -61,19 +62,21 @@ fun ActiveWorkoutScreen(
     weightUnit: WeightUnit = uiState.weightUnit,
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
     onRetryPreferences: () -> Unit = {},
+    onCardio: () -> Unit = {},
 ) {
     val workout = uiState.unfinishedWorkout
     val resting = uiState.restTimer.isVisible
     Surface(modifier = modifier.fillMaxSize().testTag("active-workout"), color = Home.Background) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().windowInsetsPadding(windowInsets)) {
-            val cardHeight = Active.CardPaddingVertical * 2 + Active.SetGap + Home.TextGap +
-                Active.SetDiameter.coerceAtLeast(AppDimensions.TouchTargetMin) +
-                with(LocalDensity.current) {
-                    Active.Exercise.lineHeight.toDp() + Active.Metadata.lineHeight.toDp()
-                }
+            val headerHeight = Home.TextGap + with(LocalDensity.current) {
+                Active.Exercise.lineHeight.toDp() + Active.Metadata.lineHeight.toDp()
+            }
+            val compactCardHeight = Active.CardPaddingVertical * 2 + headerHeight.coerceAtLeast(AppDimensions.TouchTargetMin)
+            val cardHeight = compactCardHeight + Active.SetGap + Active.SetDiameter.coerceAtLeast(AppDimensions.TouchTargetMin)
             val count = workout?.exercises?.size ?: 0
-            val inlineHeight = Active.TopGap + Active.TopBarHeight + AppDimensions.TouchTargetMin + cardHeight * count.toFloat() +
-                Home.BrandGap * (count + 3).toFloat() + Home.ButtonHeight + Rest.TimerHeight
+            val cardioHeight = if (uiState.cardioEnabled) compactCardHeight + Home.BrandGap else 0.dp
+            val inlineHeight = cardioHeight + Active.TopGap + Active.TopBarHeight + AppDimensions.TouchTargetMin +
+                cardHeight * count.toFloat() + Home.BrandGap * (count + 3).toFloat() + Home.ButtonHeight + Rest.TimerHeight
             val pinTimer = resting && (
                 maxHeight < inlineHeight || maxWidth < AppDimensions.ReferenceWidth ||
                     LocalDensity.current.fontScale > 1f || uiState.hasLoadError ||
@@ -124,6 +127,20 @@ fun ActiveWorkoutScreen(
                             if (uiState.hasSwitchError) item(key = "switch-error", contentType = "error") {
                                 Column {
                                     WorkoutError("Unable to confirm the workout switch. Tap Switch to retry before logging sets.")
+                                    Spacer(Modifier.height(Home.BrandGap))
+                                }
+                            }
+                            if (uiState.cardioEnabled) item(key = "cardio") {
+                                Column {
+                                    AppExpandedExerciseCard(
+                                        name = "Cardio",
+                                        prescription = workout.cardio?.summary() ?: "Log time & speed",
+                                        modifier = Modifier.testTag("workout-cardio"),
+                                        editLabel = if (workout.cardio == null) "Log" else "Edit",
+                                        showCheckmark = workout.cardio != null,
+                                        onEdit = onCardio,
+                                        editEnabled = uiState.canCompleteSet,
+                                    )
                                     Spacer(Modifier.height(Home.BrandGap))
                                 }
                             }
